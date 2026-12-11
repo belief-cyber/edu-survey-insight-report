@@ -1,6 +1,6 @@
 ---
 name: edu-survey-insight-report
-description: "ERICA 학술정보관 학술정보교육 설문 데이터셋(옛 이름 'AI 분석 패키지', education_analysis_*.zip, manifest.json·question_answers.csv·qualitative.csv 포함 — 전체 교육 또는 담당자가 고른 교육만 담은 것)을 받아 특정 교육/교육군(예 월간 AI 한입 세션, 릴레이 특강, 첫걸음 가이드)의 정량·정성 통합분석을 하고, 공감맵·페르소나·Pain Point·HMW·개선 권고와 필터·차트·근거 조회가 있는 독립형 인터랙티브 HTML 보고서를 만든다. 교육 설문 결과 분석, 만족도·주관식 종합, 차기 교육 기획 근거, 교육 개선 보고서를 요청받으면 데이터셋 이름을 말하지 않아도 이 스킬을 사용한다."
+description: "ERICA 학술정보관 학술정보교육 설문 데이터셋(옛 이름 'AI 분석 패키지', education_analysis_*.zip, manifest.json·question_answers.csv·qualitative.csv 포함 — 전체 교육 또는 담당자가 고른 교육만 담은 것)을 받아 특정 교육/교육군(예 월간 AI 한입 세션, 릴레이 특강, 첫걸음 가이드)의 정량·정성 통합분석을 하고, 공감맵·페르소나·Pain Point·HMW·개선 권고와 필터·차트·근거 조회가 있는 독립형 인터랙티브 HTML 보고서를 만든다. 교육 1건의 결과보고서(A4 인쇄·PDF, 3~4쪽)도 만든다. 교육 설문 결과 분석, 만족도·주관식 종합, 차기 교육 기획 근거, 교육 개선 보고서, 교육 결과보고서·결과보고 PDF를 요청받으면 데이터셋 이름을 말하지 않아도 이 스킬을 사용한다."
 ---
 
 # 학술정보교육 정량·정성 통합분석 보고서
@@ -9,6 +9,23 @@ description: "ERICA 학술정보관 학술정보교육 설문 데이터셋(옛 �
 산출: 검증된 독립형 HTML 보고서 1개 + 채팅 요약(핵심 답변, 데이터 버전, 검증 결과).
 
 이 스킬의 목적은 "전체 교육의 공통 요구와 대상 교육의 특화 요구를 근거로, 다음 교육에서 무엇을 유지·개선할지"에 답하는 것이다. 수치는 모두 스크립트로 계산하고 공식 집계표와 맞춰 보며, 해석은 사실과 분리해 쓴다. 이전 분석의 수치나 결론을 재사용하지 않는다 — 매번 새 패키지에서 다시 계산한다.
+
+## 모드 — 먼저 고른다
+| 요청 | 모드 | 산출 |
+|---|---|---|
+| “○○ 교육 **결과보고서**”, “결과보고용”, “A4/PDF로 보고”, 교육 1건(또는 한 교육의 회차 묶음) 보고 | **결과보고서 모드** → 아래 ‘결과보고서 모드’ 절차만 | A4 3~4쪽 HTML + PDF |
+| 분석·개선안·차기 기획 근거·여러 교육 비교·심층 분석 | **심층 분석 모드** → 기존 절차 1~8 | 인터랙티브 HTML |
+애매하면 결과보고서인지 심층 분석인지 한 번 묻는다. 둘 다 원하면 결과보고서를 먼저 만든다.
+
+## 결과보고서 모드
+규칙·쪽 구성·작성 원칙: `references/result_report.md`(반드시 먼저 읽는다). 예시: `examples/brief_content_example.json`, `examples/brief_meta_example.json`.
+1. 패키지 점검 — `python3 $SKILL/scripts/inspect_package.py <zip> --work $W` (범위·데이터 특성 확인)
+2. 대상 확정 — `python3 $SKILL/scripts/find_target.py --work $W --query "<교육명>"`로 교육ID를 찾는다. 회차·섹션을 묶을지 사용자에게 확인한다(묶으면 ID를 쉼표로).
+3. 작성 자료 — `python3 $SKILL/scripts/build_brief.py --package <zip> --ids <ID> --facts $W/brief_facts.md` → `brief_facts.md`를 전부 읽는다. 같은 폴더에 `content_skeleton.json`이 생긴다.
+4. 내용 작성 — 스켈레톤을 `$W/brief_content.json`으로 채운다: `summary`, `comment_summary`(서술형 주제 요약), `hmw`(근거와 개선 질문 2~3개), `insights`, `next_steps`. 사용자가 시간·장소·강사·사진 등을 알려 주면 `$W/brief_meta.json`에 넣는다(모르면 비움, 지어내지 않음).
+5. 생성 — `python3 $SKILL/scripts/build_brief.py --package <zip> --ids <ID> [--meta $W/brief_meta.json] --content $W/brief_content.json --out $W/<교육명>_결과보고서.html --pdf $W/<교육명>_결과보고서.pdf` (크롬·엣지가 없으면 HTML만 만들고, 브라우저에서 ‘PDF로 저장’을 안내). 출력된 경고를 모두 처리한다.
+6. 확인 — PDF를 이미지로 열어 쪽 넘김·잘림을 본다(`pdftoppm -r 60 -png`).
+7. 전달 — PDF와 HTML을 보내고, 채팅에는 대상 교육(ID·응답 수), 데이터 버전, 핵심 결과 2~3줄, 확인이 필요한 점(소표본, 빈 행정 정보)만 쓴다.
 
 ## 데이터셋 범위 — 먼저 확인
 데이터 허브는 두 가지로 내보낸다. `manifest.json`의 `export_scope`로 구분한다(1단계에서 자동 출력).
@@ -78,6 +95,7 @@ pip install pandas numpy scipy playwright --break-system-packages  # 없을 때�
 - 대상 교육의 주관식이 매우 적으면(예: 10명 미만) 유형·공감맵을 무리하게 채우지 말고 한계를 쓴다.
 
 ## 파일
+- `scripts/build_brief.py` 결과보고서(A4) 생성기 — `references/result_report.md`
 - `scripts/common.py` 공통 규칙 · `inspect_package.py` · `find_target.py` · `quant.py` · `qual_prep.py` · `qual_finalize.py` · `content_skeleton.py` · `validate_content.py` · `build_report.py` · `verify_report.py`
 - `assets/report_template.html` 보고서 템플릿 · `assets/codebook.json` 주관식 코드북
 - `references/package_schema.md` 데이터 구조 · `analysis_rules.md` 계산 규칙 · `qualitative_coding.md` 코딩 절차 · `content_guide.md` 해석 작성 · `report_design.md` 보고서 구조
